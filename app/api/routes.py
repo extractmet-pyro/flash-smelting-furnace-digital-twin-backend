@@ -88,7 +88,7 @@ def _clean(x):
 @router.get("/health")
 def health():
     return {"status": "ok", "model_version": MODEL_VERSION, "uptime_s": time.time() - STARTED,
-            "sessions": len(STORE.sessions), "time_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            "sessions": len(STORE.sessions), "auth_mode": get_settings().auth_mode, "time_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
 
 
 @router.get("/meta")
@@ -110,6 +110,12 @@ def auth_login(req: S.LoginReq, request: Request):
     r = login(req.username, req.password)
     A.audit({"user": req.username, "role": r["role"]}, "login", request_id=getattr(request.state, "rid", ""))
     return r
+
+
+@router.get("/auth/config")
+def auth_config():
+    st = get_settings()
+    return {"mode": st.auth_mode, "role": st.open_access_role if st.auth_mode == "open" else None}
 
 
 @router.get("/auth/me")

@@ -18,6 +18,10 @@ class Settings:
     cors_origins: List[str] = field(default_factory=lambda: [o.strip() for o in os.getenv(
         "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173").split(",") if o.strip()])
     demo_users: str = field(default_factory=lambda: os.getenv("DEMO_USERS", ""))
+    # AUTH_MODE=open  -> no login: every request gets OPEN_ACCESS_ROLE (password-free demo desk)
+    # AUTH_MODE=login -> username/password from DEMO_USERS, role-based access
+    auth_mode: str = field(default_factory=lambda: os.getenv("AUTH_MODE", "open").strip().lower())
+    open_access_role: str = field(default_factory=lambda: os.getenv("OPEN_ACCESS_ROLE", "admin").strip().lower())
     demo_open_access: bool = field(default_factory=lambda: os.getenv("DEMO_OPEN_ACCESS", "true").lower() == "true")
     model_registry_dir: str = field(default_factory=lambda: os.getenv("MODEL_REGISTRY_DIR", "./model_registry"))
     max_sessions: int = field(default_factory=lambda: int(os.getenv("MAX_SESSIONS", "8")))
@@ -29,6 +33,17 @@ class Settings:
     job_workers: int = field(default_factory=lambda: int(os.getenv("JOB_WORKERS", "2")))
 
     def __post_init__(self):
+        if self.auth_mode not in ("open", "login"):
+            raise RuntimeError("AUTH_MODE must be 'open' or 'login'")
+        if self.open_access_role not in ("viewer", "operator", "engineer", "admin"):
+            raise RuntimeError("OPEN_ACCESS_ROLE must be viewer, operator, engineer or admin")
+        if self.auth_mode == "open":
+            # No passwords: tokens are only used internally (SSE), so a random key per start is enough.
+            if not self.secret_key:
+                self.secret_key = "open-" + secrets.token_hex(32)
+            if self.app_env == "production" and any(o == "*" for o in self.cors_origins):
+                raise RuntimeError("wildcard CORS origin not allowed in production")
+            return
         if not self.secret_key:
             if self.app_env == "production":
                 raise RuntimeError("SECRET_KEY must be set in production")

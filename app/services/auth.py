@@ -1,5 +1,8 @@
 """Token authentication and role-based access control.
 
+AUTH_MODE=open (default) disables login: every request gets OPEN_ACCESS_ROLE.
+AUTH_MODE=login enables username/password (DEMO_USERS) and the checks below.
+
 Tokens: HMAC-SHA256 signed, expiring (TOKEN_TTL_S). Bearer header, or a
 short-lived `stream_token` query parameter for SSE (EventSource cannot set
 headers). Roles: viewer < operator < engineer < admin.
@@ -54,7 +57,16 @@ def verify(token: str, scope: str = "api") -> dict:
         raise HTTPException(status_code=401, detail={"code": "UNAUTHORIZED", "message": f"invalid token: {exc}"})
 
 
+def open_mode() -> bool:
+    return get_settings().auth_mode == "open"
+
+
 def login(username: str, password: str) -> dict:
+    if open_mode():  # password-free: any name, no password check
+        r = get_settings().open_access_role
+        name = (username or "open-access").strip() or "open-access"
+        return {"access_token": issue(name, r), "token_type": "bearer", "role": r, "user": name,
+                "expires_in_s": get_settings().token_ttl_s}
     users = get_settings().users()
     u = users.get(username)
     if not u or not hmac.compare_digest(u["password"], password):
@@ -65,6 +77,8 @@ def login(username: str, password: str) -> dict:
 
 def current_user(request: Request, authorization: Optional[str] = Header(default=None),
                  stream_token: Optional[str] = Query(default=None)) -> dict:
+    if open_mode():  # password-free mode: ignore any (possibly stale) token
+        return {"user": "open-access", "role": get_settings().open_access_role}
     if authorization and authorization.lower().startswith("bearer "):
         b = verify(authorization[7:].strip())
         return {"user": b["u"], "role": b["r"]}
