@@ -2,7 +2,7 @@
 title: "FSF Digital Twin — API Reference (v1)"
 ---
 
-Base path `/api/v1`. JSON request/response; errors use the envelope `{"error": {"code", "message", "details", "request_id"}}`. Authentication: `POST /auth/login` returns a bearer token; SSE uses a short-lived `stream_token` query parameter. Interactive OpenAPI: `/docs`. Role column: minimum role (anonymous users have viewer rights when `DEMO_OPEN_ACCESS=true`).
+Base path `/api/v1`. JSON request/response; errors use the envelope `{"error": {"code", "message", "details", "request_id"}}`. Authentication: in the default password-free mode (`AUTH_MODE=open`) no token is needed and every request gets `OPEN_ACCESS_ROLE`; `GET /auth/config` reports the mode. In `AUTH_MODE=login`, `POST /auth/login` returns a bearer token; SSE uses a short-lived `stream_token` query parameter. Interactive OpenAPI: `/docs`. Role column: minimum role (anonymous users have viewer rights when `DEMO_OPEN_ACCESS=true`).
 
 | Method | Path | Min. role | Summary |
 |---|---|---|---|
@@ -10,6 +10,7 @@ Base path `/api/v1`. JSON request/response; errors use the envelope `{"error": {
 | GET | `/api/v1/health` | public / viewer | Health |
 | GET | `/api/v1/meta` | public / viewer | Meta |
 | POST | `/api/v1/auth/login` | public / viewer | Auth Login |
+| GET | `/api/v1/auth/config` | public | Auth mode (`open` or `login`) and the open-access role |
 | GET | `/api/v1/auth/me` | public / viewer | Auth Me |
 | POST | `/api/v1/auth/stream-token` | viewer | Stream Token |
 | GET | `/api/v1/geometry/presets` | public / viewer | Geometry Presets |

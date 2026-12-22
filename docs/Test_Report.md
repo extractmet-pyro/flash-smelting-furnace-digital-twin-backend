@@ -2,7 +2,7 @@
 
 Release 1.0.0 · run 2026-12-21 · Python 3.12.3, pytest 8.3.4 · Linux x86-64
 
-**Result: 84 passed, 0 failed** (full run 58.7 s). One deprecation warning from a third-party library (starlette test client), not from this code.
+**Result: 89 passed, 0 failed** (full run 91 s; includes 5 password-free-mode tests). One deprecation warning from a third-party library (starlette test client), not from this code.
 
 Command: `pytest -q` from the repository root (see README). JUnit XML: `docs/test_results_junit.xml`.
 
@@ -11,7 +11,7 @@ Command: `pytest -q` from the repository root (see README). JUnit XML: `docs/tes
 | unit | 55 | thermodynamics and stoichiometry, materials, steady state and inverse, heat loss, shaft and settler closures, dynamic model, estimation, ML |
 | mpc | 8 | bounds and rate limits, hard limits never softened, fallback on stale data, unhealthy estimator, extrapolation or timeout, configuration validation, movement toward the grade target |
 | integration | 11 | API endpoints end to end, sessions, jobs, SSE, imports |
-| security | 9 | authentication, bad tokens, role gates, CORS allow-list, request size limit, no plant write path in code, OPC UA adapter refuses writes, no committed secrets, production secret guard |
+| security | 14 | authentication, bad tokens, role gates, CORS allow-list, request size limit, no plant write path in code, OPC UA adapter refuses writes, no committed secrets, production secret guard |
 | regression | 1 | base case against the stored reference within tolerance |
 
 ## All tests
@@ -102,6 +102,11 @@ Command: `pytest -q` from the repository root (see README). JUnit XML: `docs/tes
 | unit.test_thermo_stoich | `test_fes_oxidation_exothermic_magnitude` | 0.00 | passed |
 | unit.test_thermo_stoich | `test_equilibrium_constant_consistency` | 0.00 | passed |
 | unit.test_thermo_stoich | `test_slag_and_matte_heat_content_plausible` | 0.00 | passed |
+| security.test_open_mode | `test_open_mode_grants_role_without_token` | — | passed |
+| security.test_open_mode | `test_open_mode_ignores_stale_token` | — | passed |
+| security.test_open_mode | `test_open_mode_login_needs_no_password` | — | passed |
+| security.test_open_mode | `test_open_mode_production_starts_without_passwords` | — | passed |
+| security.test_open_mode | `test_invalid_mode_and_role_rejected` | — | passed |
 
 ## Key acceptance figures checked by the suite
 

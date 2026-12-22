@@ -29,6 +29,13 @@ python -m pytest -q                            # 84 tests
 
 Deployment on Render, environment variables and troubleshooting: **docs/Deployment_Guide.md**. Theory, assumptions and validation: **docs/Model_Theory_and_Validation.md**. Endpoints: **docs/API_Reference.md**.
 
+
+## Access (password-free by default)
+
+`AUTH_MODE=open` (default) — no login screen; everyone gets `OPEN_ACCESS_ROLE` (default `admin`). Anyone with the URL can operate the simulator, so use it for synthetic-data demos.
+`AUTH_MODE=login` — usernames and passwords from `DEMO_USERS` (`user:password:role,...`).
+Check the mode: `GET /api/v1/auth/config`.
+
 ## Scripts
 
 * `python -m scripts.generate_demo_ml_dataset` — regenerate the synthetic ML dataset (seeded).

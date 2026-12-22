@@ -68,6 +68,7 @@ def test_no_secrets_committed():
 def test_production_requires_secret(monkeypatch):
     from app import config
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("AUTH_MODE", "login")
     monkeypatch.delenv("SECRET_KEY", raising=False)
     try:
         config.Settings()

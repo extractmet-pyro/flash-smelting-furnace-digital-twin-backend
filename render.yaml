@@ -15,8 +15,12 @@ services:
         value: production
       - key: SECRET_KEY
         generateValue: true
-      - key: DEMO_USERS            # set real values in the dashboard: user:password:role,...
-        sync: false
+      - key: AUTH_MODE             # open = no login (password-free); login = users from DEMO_USERS
+        value: open
+      - key: OPEN_ACCESS_ROLE      # role everyone gets in open mode: viewer | operator | engineer | admin
+        value: admin
+      # - key: DEMO_USERS          # only for AUTH_MODE=login: user:password:role,...
+      #   sync: false
       - key: CORS_ORIGINS          # e.g. https://fsf-twin-frontend.onrender.com
         sync: false
       - key: DATABASE_URL          # Render PostgreSQL internal URL (or leave unset for ephemeral SQLite)

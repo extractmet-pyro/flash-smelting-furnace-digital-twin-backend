@@ -11,7 +11,11 @@ subtitle: "Operator desk, simulator and advisory control · release 1.0.0 · Ext
 
 ## 1.1 Signing in and roles
 
-Open the frontend URL. The banner shows the backend status, the data mode (SYNTHETIC) and the advisory badge. Use **Sign in** (top right). Four roles exist:
+Open the frontend URL. The banner shows the backend status, the data mode (SYNTHETIC) and the advisory badge.
+
+**Password-free (default).** With the backend set to `AUTH_MODE=open` there is no login: the top-right button reads **Open access · admin** and every feature is available. The role given to everyone is set by `OPEN_ACCESS_ROLE`.
+
+**Login mode.** With `AUTH_MODE=login`, use **Log in** (top right). Four roles exist:
 
 | Role | Can do |
 |---|---|
@@ -20,7 +24,7 @@ Open the frontend URL. The banner shows the backend status, the data mode (SYNTH
 | engineer | Everything above, plus steady/inverse solves, calibration, scenario runs, ML training, configuration changes |
 | admin | Everything above, plus audit log and administration |
 
-Demo accounts (`viewer/viewer-demo`, `operator/operator-demo`, `engineer/engineer-demo`, `admin/admin-demo`) exist only in development. A production backend refuses to start until `SECRET_KEY` and `DEMO_USERS` are set (Deployment Guide §6.3).
+In login mode, demo accounts (`viewer/viewer-demo`, `operator/operator-demo`, `engineer/engineer-demo`, `admin/admin-demo`) exist only in development. A production backend refuses to start until `SECRET_KEY` and `DEMO_USERS` are set (Deployment Guide §6.3).
 
 ## 1.2 Layout of the desk
 

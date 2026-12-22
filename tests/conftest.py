@@ -11,6 +11,7 @@ os.environ.setdefault("MODEL_REGISTRY_DIR", f"{_tmp}/registry")
 os.environ.setdefault("BOOTSTRAP_ML", "false")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-not-for-production")
 os.environ.setdefault("RATE_LIMIT_PER_MIN", "100000")
+os.environ["AUTH_MODE"] = "login"  # role tests need login mode; open mode tested in test_open_mode.py
 
 import pytest  # noqa: E402
 
