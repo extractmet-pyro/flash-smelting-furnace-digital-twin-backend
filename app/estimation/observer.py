@@ -36,6 +36,17 @@ DEFAULT_Q = np.array([0.5, 2e-4, 0.5, 5e-4, 5e-4, 1.5, 1.5e-3, 1.0e-3]) ** 2
 NIS_REJECT = 12.0  # ~3.5 sigma for a scalar innovation
 
 
+def _psd(P: np.ndarray, floor: float = 1e-12) -> np.ndarray:
+    """Symmetrise and project onto the positive semi-definite cone. Needed with
+    long assay delays (1-2 h): the delayed-measurement correction uses the
+    covariance stored at the sample time and can otherwise drive P indefinite."""
+    P = 0.5 * (P + P.T)
+    w, V = np.linalg.eigh(P)
+    if w.min() >= floor:
+        return P
+    return (V * np.maximum(w, floor)) @ V.T
+
+
 @dataclass
 class HistEntry:
     t: float
@@ -104,7 +115,7 @@ class EKF:
         H = e.C[yi:yi + 1, :]
         r = self.R[tag] ** 2
         nu = float(value - e.h[yi])
-        S = float((H @ e.P @ H.T).item()) + r
+        S = max(float((H @ e.P @ H.T).item()), 0.0) + r   # stored P is PSD-projected; guard anyway
         nis = nu * nu / S
         # CUSUM drift detector on normalised innovation
         z = nu / math.sqrt(S)
@@ -120,7 +131,7 @@ class EKF:
         if drift:
             self.flags[tag] = "drift suspected (CUSUM) - down-weighted"
             r *= 4.0
-            S = float((H @ e.P @ H.T).item()) + r
+            S = max(float((H @ e.P @ H.T).item()), 0.0) + r
         # propagate correction from k to now
         Phi = np.eye(len(self.x))
         for j in range(k + 1, len(self.hist)):
@@ -129,7 +140,7 @@ class EKF:
         K = PHt / S
         self.x = np.clip(self.x + (K * nu).ravel(), self.lb, self.ub)
         self.P = self.P - (PHt @ PHt.T) / S
-        self.P = 0.5 * (self.P + self.P.T) + 1e-12 * np.eye(len(self.x))
+        self.P = _psd(self.P)
         if self.hist:
             self.hist[-1].x = self.x.copy()
             self.hist[-1].P = self.P.copy()

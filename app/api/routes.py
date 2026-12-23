@@ -112,6 +112,14 @@ def auth_login(req: S.LoginReq, request: Request):
     return r
 
 
+@router.get("/calibration/literature")
+def calibration_literature():
+    """Literature calibration register: published ranges, provenance, release 1.0
+    vs current values and status (literature / in range / site calibration)."""
+    from app.physics.literature import register
+    return _clean(register())
+
+
 @router.get("/auth/config")
 def auth_config():
     st = get_settings()

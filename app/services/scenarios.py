@@ -30,6 +30,8 @@ LIBRARY = {
     "tap_block": dict(title="Matte tapping blocked for 3 h from 0.5 h",
                       events=[dict(t_h=0.5, action="tap_block", phase="matte", value=True),
                               dict(t_h=3.5, action="tap_block", phase="matte", value=False)]),
+    "dust_dosing_bias": dict(title="Unmeasured dust-feeder over-delivery +50 % from 1 h (Chagres-type dosing error)",
+                             events=[dict(t_h=1.0, action="feeder_bias", field="recycle_dry_tph", value=1.5)]),
     "overblow": dict(title="Oxygen over-supply +12 % at 1 h",
                      events=[dict(t_h=1.0, action="scale_input", field="oxygen_stream_Nm3h", value=1.12)]),
 }

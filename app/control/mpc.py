@@ -247,7 +247,8 @@ class AdvisoryMPC:
             for k in range(Np):
                 row = np.zeros(nz); row[:nz_u] = G[k, j, :]
                 lo_v = -np.inf if cv.get("lo") is None else cv["lo"] - F[k, j]
-                hi_v = np.inf if cv.get("hi") is None else cv["hi"] - F[k, j]
+                # back-off keeps the plant inside the hard limit despite model-plant mismatch
+                hi_v = np.inf if cv.get("hi") is None else cv["hi"] * (1.0 - cv.get("backoff_frac", 0.0)) - F[k, j]
                 Arows.append(row); lo_c.append(lo_v); hi_c.append(hi_v); labels.append(f"{cv['name']}:hard@{k}")
         for si, cv in enumerate(soft):
             j = YI[cv["name"]]
@@ -310,6 +311,12 @@ class AdvisoryMPC:
         slack = z[nz_u:]
         Y = F + np.einsum("kyz,z->ky", G, dU)
         Uk = np.array([u_prev + M[k] @ dU for k in range(Np)])
+        # remove solver round-off (OSQP tolerance) so published moves never exceed the
+        # configured absolute and first-move rate limits by a few parts per million
+        for i, n in enumerate(U_NAMES):
+            if n in en:
+                Uk[:, i] = np.clip(Uk[:, i], en[n]["lo"], en[n]["hi"])
+                Uk[0, i] = u_prev[i] + np.clip(Uk[0, i] - u_prev[i], -en[n]["rate"], en[n]["rate"])
         # validate candidate on the nonlinear reduced model (block-wise)
         val = self.validate(x_hat, Uk, d, starts, L, hard)
         # active constraints

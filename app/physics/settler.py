@@ -25,8 +25,8 @@ from app.domain.units import G_ACC
 
 @dataclass
 class SettlerParams:
-    droplet_d50_um: float = 500.0
-    droplet_sigma_g: float = 2.2
+    droplet_d50_um: float = 500.0     # settler-inlet population; CFD assumes 200-400 um (Jylha et al. 2020)
+    droplet_sigma_g: float = 2.1      # tuned so entrained Cu is 0.2-0.5 wt% (research split); no direct data
     plug_factor: float = 0.6
     droplet_generation_frac: float = 1.0  # fraction of matte passing slag as droplets
     tap_cd: float = 0.6

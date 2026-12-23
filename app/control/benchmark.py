@@ -15,8 +15,8 @@ from app.control.constraints import MPCConfig
 from app.physics.reduced import Y_NAMES, U_NAMES
 from app.services.sessions import SimSession
 
-TARGETS = {"production_grade_wt": 62.0, "T_matte_C": 1235.0, "slag_Fe_SiO2": 1.20}
-METRIC_CVS = {"matte_Cu_wt": 62.0, "T_matte_C": 1235.0, "slag_Fe_SiO2": 1.20}
+TARGETS = {"production_grade_wt": 62.0, "T_matte_C": 1255.0, "slag_Fe_SiO2": 1.40}
+METRIC_CVS = {"matte_Cu_wt": 62.0, "T_matte_C": 1255.0, "slag_Fe_SiO2": 1.40}
 YI = {n: i for i, n in enumerate(Y_NAMES)}
 
 

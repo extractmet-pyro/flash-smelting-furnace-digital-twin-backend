@@ -235,8 +235,8 @@ def demo_library() -> Dict[str, MaterialLot]:
     lots = [
         MaterialLot(id="CONC-A", kind="concentrate", lot="DEMO-A-001", moisture_wt_pct=0.25,
                     temperature_C=60.0, psd_um={"D10": 6.0, "D50": 32.0, "D90": 105.0},
-                    assay_wt_pct={"Cu": 30.0, "Fe": 28.0, "S": 31.0, "SiO2": 7.0, "Al2O3": 2.0,
-                                  "CaO": 1.0, "MgO": 1.0},
+                    assay_wt_pct={"Cu": 30.0, "Fe": 28.0, "S": 30.6, "SiO2": 6.2, "Al2O3": 2.6,
+                                  "CaO": 1.4, "MgO": 1.2},
                     cu_mineral_pref={"CuFeS2": 0.9, "Cu2S": 0.1},
                     uncertainty_abs_wt_pct={"Cu": 0.3, "Fe": 0.4, "S": 0.4, "SiO2": 0.3},
                     cost_per_t=0.0, inventory_t=20000),

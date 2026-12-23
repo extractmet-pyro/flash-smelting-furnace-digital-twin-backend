@@ -4,8 +4,11 @@ Plug-flow gas along the shaft axis with population bins of particles
 (Rosin-Rammler fit of D10/D50/D90). Per bin:
   * heating by gas convection (Nu = 2) and wall radiation, semi-implicit
     exponential update (stiff for fines);
-  * labile-sulfur release between T_dec_lo and T_dec_hi, burnt in the gas
-    phase if O2 is available (heat to gas);
+  * labile-sulfur release (chalcopyrite/pyrite decomposition) as a first-order
+    rate  dX/dt = A_dec/d^2 exp(-Ea_dec/RT_p) (1 - X)  with Ea_dec = 208 kJ/mol
+    and A_dec = 6.52e8 cm2/min (Chaubal & Sohn, Metall. Trans. B 17B (1986) 51,
+    sulfur-vaporisation regime above 873 K); released S2 is burnt in the gas
+    phase first if O2 is available (heat to gas; Taskinen & Jokilaakso 2021);
   * heterogeneous oxidation with external O2 mass transfer (Sh = 2) in series
     with an intrinsic Arrhenius surface rate:
         r = A_p * C_O2 / (1/k_m + 1/k_s),  k_s = k0 exp(-Ea/RT_p)
@@ -20,10 +23,14 @@ The shaft model is a KINETIC CLOSURE: it supplies the shaft O2 utilisation,
 the over-oxidised fraction of consumed oxygen and the dust elutriation
 fraction to the conserved zone balances (app.physics.steady_state). Its own
 heat bookkeeping is internal to the closure and is NOT used for the furnace
-energy balance. k0 and Ea are FITTED DEMO VALUES chosen to give plausible
-burn-out times; they are not literature constants and require calibration
-(e.g. shaft sampling, off-gas, dust oxidation degree). No CFD accuracy is
-claimed.
+energy balance. After ignition the oxidation is controlled by O2 film
+diffusion (Sohn, Treatise on Process Metallurgy vol. 3, 2014), so the surface
+Arrhenius pair only sets the ignition point: Ea = 120 kJ/mol lies between the
+71 and 215 kJ/mol regimes of Chaubal & Sohn (1986) and k0 is FITTED so that the
+D50 particle ignites (Semenov criterion, in air) near 960 K, the published
+chalcopyrite ignition temperature (Sohn & Chaubal, Metall. Trans. B 24B (1993)
+975). The dust carryover coefficient is fitted so that total dust is ~5.5 %
+of dry feed (published 5-6 % for flash smelting). No CFD accuracy is claimed.
 """
 from __future__ import annotations
 
@@ -37,15 +44,15 @@ from app.domain.units import R_J_PER_KMOL_K, R_J_PER_MOL_K, SIGMA_SB, G_ACC, P_N
 
 @dataclass
 class ShaftParams:
-    k0_m_s: float = 1.8e5
-    Ea_J_mol: float = 120_000.0
+    k0_m_s: float = 9.0e5            # fitted: D50 (32 um) ignition 962 K in air; literature ~960 K
+    Ea_J_mol: float = 120_000.0      # within 71-215 kJ/mol (Chaubal & Sohn 1986)
+    A_dec_m2_s: float = 1086.7       # 6.52e8 cm2/min, Chaubal & Sohn 1986 (k = A/d^2 exp(-Ea/RT))
+    Ea_dec_J_mol: float = 208_000.0  # S-vaporisation regime > 873 K, Chaubal & Sohn 1986
     rho_p: float = 4200.0
     cp_p: float = 750.0
     emissivity_p: float = 0.8
     view_factor: float = 0.5
     heat_retained_frac: float = 0.7
-    T_dec_lo: float = 800.0
-    T_dec_hi: float = 1100.0
     T_melt_lo: float = 1350.0
     T_melt_hi: float = 1450.0
     latent_melt_J_kg: float = 2.0e5
@@ -54,7 +61,7 @@ class ShaftParams:
     jet_decay_m: float = 1.5
     n_bins: int = 10
     n_cells: int = 240
-    dust_carryover: float = 0.18
+    dust_carryover: float = 0.125    # fitted: total dust ~5.5 % of dry feed (published 5-6 %, Chen et al. 2020; Taskinen & Jokilaakso 2021)
     dust_velocity_factor: float = 0.02
     dH_stage1_J_per_kmolO2: float = -3.10e8   # FeS oxidation per kmol O2 (from registry, ~298 K)
     dH_stage2_J_per_kmolO2: float = -5.0e8    # FeO->Fe3O4 dominated
@@ -97,6 +104,25 @@ def terminal_velocity(d, rho_p, t_g, m_gas=30.0, p=P_NORMAL_PA):
     return v, rho_g * v * d / mu
 
 
+def ignition_temperature(p: "ShaftParams", d: float, x_o2: float = 0.21, p_pa: float = P_NORMAL_PA):
+    """Semenov ignition gas temperature (K) of a particle of diameter d (m):
+    lowest gas temperature at which heat release (film diffusion in series with
+    the surface rate) exceeds convective + radiative loss for every particle
+    temperature within 250 K above the gas, i.e. no low-temperature steady state."""
+    def net(tp, tg):
+        tf = 0.5 * (tp + tg)
+        c = x_o2 * p_pa / (R_J_PER_KMOL_K * tf)
+        k_m = 2.0 * 1.8e-5 * (tf / 298.0) ** 1.75 * (P_NORMAL_PA / p_pa) / d
+        k_s = p.k0_m_s * math.exp(-p.Ea_J_mol / (R_J_PER_MOL_K * tp))
+        q = c / (1.0 / k_m + 1.0 / k_s) * (-p.dH_stage1_J_per_kmolO2) * p.heat_retained_frac
+        h = 2.0 * (0.025 + 6.0e-5 * tf) / d
+        return q - h * (tp - tg) - p.emissivity_p * SIGMA_SB * p.view_factor * (tp ** 4 - tg ** 4)
+    for tg in np.arange(500.0, 1800.0, 2.0):
+        if all(net(tp, tg) > 0 for tp in np.arange(tg + 0.5, tg + 250.0, 2.0)):
+            return float(tg)
+    return None
+
+
 def run_shaft(*, solids_kgps, omega1, omega2, s_labile_kmolS2_per_kg, gas_in_kmolps: dict,
               t_gas_in, t_feed, t_wall, t_hot_estimate, shaft_d, shaft_h, uptake_d,
               psd_um, params: ShaftParams | None = None, p_pa=P_NORMAL_PA,
@@ -112,6 +138,7 @@ def run_shaft(*, solids_kgps, omega1, omega2, s_labile_kmolS2_per_kg, gas_in_kmo
 
     gas = {k: float(v) for k, v in gas_in_kmolps.items()}
     o2_in = gas.get("O2", 0.0)
+    x_o2_in = o2_in / max(sum(gas.values()), 1e-12)
     o2_unmixed = o2_in      # burner dispersion: O2 not yet mixed with the particle cloud
     o2 = 0.0                # O2 accessible to particles (mixed pool)
     tg = (1 - p.recirculation_frac) * t_gas_in + p.recirculation_frac * t_hot_estimate
@@ -161,8 +188,8 @@ def run_shaft(*, solids_kgps, omega1, omega2, s_labile_kmolS2_per_kg, gas_in_kmo
         r_part = a_p * k_eff * c_o2  # kmol O2/s per particle
         # labile S release from the previous particle temperature (one-cell lag);
         # gas-phase S2 combustion takes priority over heterogeneous oxidation
-        rel_target = np.clip((tp - p.T_dec_lo) / (p.T_dec_hi - p.T_dec_lo), 0.0, 1.0)
-        dsr = np.maximum(rel_target - s_rel, 0.0)
+        k_dec = p.A_dec_m2_s / d ** 2 * np.exp(-p.Ea_dec_J_mol / (R_J_PER_MOL_K * tp))
+        dsr = (1.0 - s_rel) * (1.0 - np.exp(-k_dec * dt))
         s_rel += dsr
         s2_rel = (dsr * mdot_b * s_labile_kmolS2_per_kg).sum()
         s2_burn_o2 = min(2.0 * (s2_rel + s2_unburnt), max(o2, 0.0))
@@ -224,7 +251,13 @@ def run_shaft(*, solids_kgps, omega1, omega2, s_labile_kmolS2_per_kg, gas_in_kmo
     vt_exit = np.array([terminal_velocity(di, p.rho_p, tg)[0] for di in d])
     p_el = 1.0 / (1.0 + (vt_exit / (p.dust_velocity_factor * u_up)) ** 4)
     dust_frac = float(p.dust_carryover * (w * p_el).sum())
+    d50 = psd_um["D50"] * 1e-6
     return dict(
+        ignition=dict(T_ign_D50_air_K=ignition_temperature(p, d50, 0.21),
+                      T_ign_D50_shaft_K=ignition_temperature(p, d50, max(x_o2_in, 0.21)),
+                      T_ign_100um_air_K=ignition_temperature(p, 100e-6, 0.21),
+                      target_K="~960 K chalcopyrite (Sohn & Chaubal 1993); 673-1073 K concentrates (Jorgensen & Koh 2001)"),
+        labile_S_released_frac=float((w * s_rel).sum()),
         bins_um=(d * 1e6).tolist(), mass_frac=w.tolist(), rosin_rammler=rr,
         residence_s=t_res.tolist(), peak_T_p_K=peak_tp.tolist(), exit_T_p_K=tp.tolist(),
         X_stage1_exit=x1.tolist(), overox_O2_per_kg=over.tolist(),

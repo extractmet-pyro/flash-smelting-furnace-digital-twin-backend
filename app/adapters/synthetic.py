@@ -13,7 +13,7 @@ from typing import Dict, List
 import numpy as np
 
 from app.domain import units as U
-from app.services.tags import TAGS, LAB_RELEASE_DELAY_S
+from app.services.tags import TAGS, LAB_RELEASE_DELAY_S, LAB_SAMPLE_PERIOD_S
 
 TAGMAP = {t[0]: t for t in TAGS}
 
@@ -48,6 +48,7 @@ class SyntheticInstruments:
         self.last_emit: Dict[str, float] = {}
         self.stuck_val: Dict[str, float] = {}
         self.sample_counter = 0
+        self.last_lab_sample = {"matte": -1e9, "slag": -1e9}
 
     def inject_fault(self, tag: str, kind: str, value: float = 0.0, t_start: float = 0.0, rate_per_h: float = 0.0):
         if tag not in TAGMAP:
@@ -100,19 +101,22 @@ class SyntheticInstruments:
             self.last_emit[tag] = t
             out.append(dict(tag=tag, value=v, unit=unit, quality=q, event_time=t - dead, sample_time=t - dead,
                             ingestion_time=t, estimator_name=est, kind=kind))
-        # laboratory: sample at each tap opening, release after the configured delay
-        for e in tap_events:
-            for phase, prefix in (("matte", "LAB.MATTE"), ("slag", "LAB.SLAG")):
-                if e["event"] == f"{phase}_tap_open":
-                    self.sample_counter += 1
-                    vals = {}
-                    for tag, *_rest in TAGS:
-                        if tag.startswith(prefix):
-                            tv = _true_value(tag, snap, snap["inputs"])
-                            vals[tag] = None if tv is None else float(tv) + self.rng.normal(0, TAGMAP[tag][5])
-                    self.pending_lab.append(dict(sample_id=f"S{self.sample_counter:05d}-{phase}", material=phase,
-                                                 sample_time=t, release_time=t + LAB_RELEASE_DELAY_S[prefix],
-                                                 values=vals))
+        # laboratory: sample at each tap opening and at least every LAB_SAMPLE_PERIOD_S
+        # (hourly matte sampling at Chagres, Bergh et al. 2012); release after the
+        # configured 1-2 h assay delay
+        opened = {e["event"] for e in tap_events}
+        for phase, prefix in (("matte", "LAB.MATTE"), ("slag", "LAB.SLAG")):
+            if f"{phase}_tap_open" in opened or t - self.last_lab_sample[phase] >= LAB_SAMPLE_PERIOD_S - 1e-6:
+                self.last_lab_sample[phase] = t
+                self.sample_counter += 1
+                vals = {}
+                for tag, *_rest in TAGS:
+                    if tag.startswith(prefix):
+                        tv = _true_value(tag, snap, snap["inputs"])
+                        vals[tag] = None if tv is None else float(tv) + self.rng.normal(0, TAGMAP[tag][5])
+                self.pending_lab.append(dict(sample_id=f"S{self.sample_counter:05d}-{phase}", material=phase,
+                                             sample_time=t, release_time=t + LAB_RELEASE_DELAY_S[prefix],
+                                             values=vals))
         rel = [p for p in self.pending_lab if p["release_time"] <= t + 1e-6]
         self.pending_lab = [p for p in self.pending_lab if p["release_time"] > t + 1e-6]
         for p in rel:

@@ -46,7 +46,7 @@ from app.physics.uptake import uptake_zone
 from app.physics.stoichiometry import (SPECIES_IDS, SP_INDEX as I, MW, A_MAT, stoich_matrix, validate_reactions)
 from app.physics.thermo_data import ELEMENTS, ATOMIC_MASS, GAS_SPECIES, MINOR_POOLS, molar_mass, SPECIES
 
-MODEL_VERSION = "fsf-twin-1.0.0"
+MODEL_VERSION = "fsf-twin-1.1.0"
 GAS_IDX = [I[g] for g in GAS_SPECIES]
 MINOR_IDX = [I[m] for m in MINOR_POOLS]
 COND_IDX = [i for i in range(len(SPECIES_IDS)) if i not in GAS_IDX and i not in MINOR_IDX]
@@ -98,18 +98,18 @@ class SteadyInput:
     config_version: str = "demo-1"
     dry_concentrate_tph: float = 100.0
     blend_lots: List[dict] = field(default_factory=lambda: [{"lot_id": "CONC-A", "fraction": 1.0}])
-    flux_tph: float = 12.5
+    flux_tph: float = 10.5           # gives ~31 wt% slag SiO2, Fe/SiO2 1.40 (plant band 27-32 %)
     flux_lot_id: str = "FLUX-SAND"
     limestone_tph: float = 0.0
     recycle_dry_tph: float = 6.0
     recycle_lot_id: str = "DUST-REC"
     recycle_mode: str = "fixed"  # fixed | closed_loop
     purge_frac: float = 0.0
-    oxygen_stream_Nm3h: float = 14200.0
+    oxygen_stream_Nm3h: float = 14100.0
     oxygen_purity_mol_frac: float = 0.95
-    air_stream_Nm3h: float = 17500.0
+    air_stream_Nm3h: float = 18000.0  # ~53.5 % enrichment (Huelva log 50.1-53.8 %)
     distribution_air_Nm3h: float = 1500.0
-    leakage_air_Nm3h: float = 3000.0
+    leakage_air_Nm3h: float = 4500.0  # infiltration; brings exit SO2 into the 30-40 % dry band
     shaft_fuel_kgph: float = 0.0
     settler_burner_fuel_kgph: float = 60.0
     settler_burner_lambda: float = 1.05
@@ -614,6 +614,8 @@ def solve_forward(inp: SteadyInput, recycle_override: Optional[np.ndarray] = Non
                                     "(flux and recycle excluded from denominator; burner and leakage air excluded)",
         "enrichment_O2_mol_pct": enrich,
         "oxygen_utilization_pct": 100 * (o2_total_in - o2_out) / max(o2_total_in, 1e-12),
+        "oxygen_utilization_furnace_pct": 100 * (1.0 - gas_furn.n[I["O2"]] / max(o2_total_in - F["leakage_air"].n[I["O2"]], 1e-12)),
+        "oxygen_utilization_basis": "overall: all O2 in (incl. uptake leakage) vs O2 at uptake exit; furnace: O2 fed to the furnace vs free O2 leaving the settler",
         "oxygen_consumed_by_reactions_Nm3h": U.kmolps_to_nm3h(o2_cons_reactions),
         "oxygen_supplied_process_Nm3h": U.kmolps_to_nm3h(o2_supplied),
         "dry_feed_tph": conc_dry_t, "flux_tph": inp.flux_tph, "recycle_tph": U.kgps_to_tph(F["recycle"].mass),

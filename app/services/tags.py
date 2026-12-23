@@ -28,7 +28,9 @@ TAGS = [
     ("LAB.SLAG.FE3O4_PCT", "slag Fe3O4 assay (Satmagan-type)", "wt%", "lab", "slag_Fe3O4_wt", 0.6, 0, 3600, 0, 40),
     ("LAB.SLAG.SIO2_PCT", "slag SiO2 assay", "wt%", "lab", "slag_SiO2_wt", 0.5, 0, 3600, 10, 50),
 ]
-LAB_RELEASE_DELAY_S = {"LAB.MATTE": 2700, "LAB.SLAG": 3600}
+# Release delay of laboratory assays after sampling: 1-2 h at Chagres (Bergh et al., IFAC MMM 2012)
+LAB_RELEASE_DELAY_S = {"LAB.MATTE": 5400, "LAB.SLAG": 5400}
+LAB_SAMPLE_PERIOD_S = 3600  # at least hourly matte and slag sampling (Chagres)
 
 
 def tag_dictionary():

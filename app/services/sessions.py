@@ -32,6 +32,8 @@ from app.services.alarms import AlarmManager
 from app.services.scenarios import LIBRARY
 
 DEFAULT_MISMATCH = {"heat_loss_multiplier": 1.08, "overox_scale": 1.12, "settler": {"droplet_d50_um": 470.0}}
+FEEDER_TAGS = {"recycle_dry_tph": "FSF.RECYCLE.TPH", "flux_tph": "FSF.FLUX.TPH",
+               "dry_concentrate_tph": "FSF.FEED.CONC_DRY_TPH"}
 INPUT_LIMITS = {"dry_concentrate_tph": (0, 200), "oxygen_stream_Nm3h": (0, 40000), "air_stream_Nm3h": (0, 50000),
                 "flux_tph": (0, 40), "settler_burner_fuel_kgph": (0, 3000), "recycle_dry_tph": (0, 30),
                 "oxygen_purity_mol_frac": (0.8, 1.0), "distribution_air_Nm3h": (0, 10000),
@@ -64,6 +66,8 @@ class SimSession:
         self.alarms = AlarmManager(self.plant.geom, {"grade": 62.0})
         self.scenario = config.get("scenario", "baseline")
         self.events = copy.deepcopy(LIBRARY.get(self.scenario, LIBRARY["baseline"])["events"])
+        self.feeder_bias: dict = {}   # field -> true-minus-setpoint offset (unmeasured dosing error)
+        self.feeder_mult: dict = {}
         self.applied_events: List[dict] = []
         self.history: List[dict] = []
         self.measurements: List[dict] = []
@@ -114,6 +118,18 @@ class SimSession:
                 self.instr.inject_fault(e["tag"], e["kind"], e.get("value", 0.0), self.plant.t, e.get("rate_per_h", 0.0))
             elif a == "tap_block":
                 self.plant.tap_block[e["phase"]] = bool(e["value"])
+            elif a == "feeder_bias":
+                # unmeasured dosing error: the plant receives setpoint x value while the
+                # feeder signal and the operator/twin still see the setpoint (Chagres dust
+                # feeder: set 2.6 t/h, delivered 3.9 t/h - Bergh et al., IFAC MMM 2012)
+                f = e["field"]
+                sp = getattr(self.plant.inp, f) - self.feeder_bias.get(f, 0.0) / 1.0
+                self.feeder_mult[f] = float(e["value"])
+                self.feeder_bias[f] = sp * (self.feeder_mult[f] - 1.0)
+                setattr(self.plant.inp, f, sp + self.feeder_bias[f])
+                tag = FEEDER_TAGS.get(f)
+                if tag:
+                    self.instr.inject_fault(tag, "bias", -self.feeder_bias[f], self.plant.t, 0.0)
             self.applied_events.append(dict(e, applied_t_s=self.plant.t))
 
     def set_inputs(self, changes: dict) -> dict:
@@ -125,12 +141,24 @@ class SimSession:
                 lo, hi = INPUT_LIMITS[k]
                 if not (lo <= float(v) <= hi):
                     raise ValueError(f"{k}={v} outside allowed range [{lo}, {hi}]")
-                setattr(self.plant.inp, k, float(v))
+                mult = self.feeder_mult.get(k, 1.0)
+                if mult != 1.0:  # keep an active unmeasured feeder bias proportional to the new setpoint
+                    self.feeder_bias[k] = float(v) * (mult - 1.0)
+                    tag = FEEDER_TAGS.get(k)
+                    if tag:
+                        self.instr.inject_fault(tag, "bias", -self.feeder_bias[k], self.plant.t, 0.0)
+                setattr(self.plant.inp, k, float(v) * mult)
                 applied[k] = float(v)
             return applied
 
     def u_now(self):
-        return u_from_input(self.plant.inp)
+        """Operator setpoints (what the twin knows): true plant inputs minus any
+        unmeasured feeder bias."""
+        u = u_from_input(self.plant.inp)
+        for f, b in self.feeder_bias.items():
+            if f in U_NAMES:
+                u[U_NAMES.index(f)] -= b
+        return u
 
     # -------------------------------------------------------------- step
     def step(self, n: int = 1) -> List[dict]:

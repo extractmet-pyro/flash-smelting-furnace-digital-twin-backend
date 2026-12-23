@@ -11,6 +11,8 @@ Per region (area A, cooled fraction f_c):
       accretion grows until its hot face is at the slag liquidus:
           q = h_in (T_bath - T_liq), accretion thickness from the series
           resistance; if no accretion can exist the full conduction path applies;
+      reaction shaft and uptake: gas-side accretion with hot face at
+          accretion_hot_face_C (1150 / 1100 degC): q = h_in (T_gas - T_acc);
       other zones: q = (T_in - T_w) / (1/h_in + t_rem/k_ref + t_cu/k_cu + 1/h_w)
       cooling water: Q_cool = m_w cp_w (T_out - T_in) gives the predicted water
       temperature rise (measurement check in the estimator).
@@ -26,9 +28,10 @@ from scipy.optimize import brentq
 from app.domain.geometry import FurnaceGeometry, Region
 from app.domain.units import SIGMA_SB, c_to_k
 
-H_IN = {"gas_shaft": 250.0, "gas_settler": 180.0, "gas_uptake": 150.0, "slag": 300.0, "matte": 400.0}
+H_IN = {"gas_shaft": 160.0, "gas_settler": 100.0, "gas_uptake": 80.0, "slag": 300.0, "matte": 400.0}
 CU_ELEMENT = {"t_cu_m": 0.08, "k_cu": 380.0, "h_water": 4000.0, "remnant_frac": 0.4, "k_accretion": 1.2}
 CP_WATER = 4180.0
+SLAG_LINE_REMNANT_FRAC = 0.10
 
 
 def _shell_temp(t_in, r_in_total, h_out, eps, t_amb):
@@ -65,7 +68,11 @@ def region_loss(region: Region, area: float, t_in: float, t_amb: float, t_water_
     accretion = None
     if a_cool > 0:
         t_w = t_water_in + 5.0
-        t_rem = (region.layers[0]["thickness_m"] * CU_ELEMENT["remnant_frac"]) if region.layers else 0.0
+        # the slag line is the most corroded zone (Treatise on Process Metallurgy; Taskinen &
+        # Jokilaakso 2021): the brick in front of the coolers wears back until a freeze lining
+        # protects it, so only a thin remnant is assumed there
+        rem = SLAG_LINE_REMNANT_FRAC if region.inner == "slag" else CU_ELEMENT["remnant_frac"]
+        t_rem = (region.layers[0]["thickness_m"] * rem) if region.layers else 0.0
         k_ref = region.layers[0]["k_W_mK"] if region.layers else 3.0
         r_rest = t_rem / k_ref + CU_ELEMENT["t_cu_m"] / CU_ELEMENT["k_cu"] + 1.0 / CU_ELEMENT["h_water"]
         if region.inner == "slag" and t_liq_slag is not None and t_in > t_liq_slag:
@@ -77,6 +84,15 @@ def region_loss(region: Region, area: float, t_in: float, t_amb: float, t_water_
             else:
                 q_cool_flux = (t_in - t_w) / (1.0 / h_in + r_rest)
                 accretion = 0.0
+        elif region.accretion_hot_face_C is not None and t_in > c_to_k(region.accretion_hot_face_C):
+            # gas-side accretion (shaft / uptake): grows until its hot face is at T_acc
+            t_acc = c_to_k(region.accretion_hot_face_C)
+            q_fl = h_in * (t_in - t_acc)
+            acc = CU_ELEMENT["k_accretion"] * ((t_acc - t_w) / q_fl - r_rest)
+            if acc > 0:
+                q_cool_flux, accretion = q_fl, acc
+            else:
+                q_cool_flux, accretion = (t_in - t_w) / (1.0 / h_in + r_rest), 0.0
         else:
             q_cool_flux = (t_in - t_w) / (1.0 / h_in + r_rest)
     q_cool = q_cool_flux * a_cool * loss_multiplier

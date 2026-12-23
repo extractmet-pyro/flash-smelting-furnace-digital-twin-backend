@@ -22,18 +22,18 @@ class SteadyReq(BaseModel):
     preset: Literal["FSF-S", "FSF-M", "FSF-L"] = "FSF-M"
     dry_concentrate_tph: float = Field(100.0, gt=0, le=400)
     blend_lots: List[BlendLot] = Field(default_factory=lambda: [BlendLot(lot_id="CONC-A", fraction=1.0)])
-    flux_tph: float = Field(12.5, ge=0, le=100)
+    flux_tph: float = Field(10.5, ge=0, le=100)
     flux_lot_id: str = "FLUX-SAND"
     limestone_tph: float = Field(0.0, ge=0, le=30)
     recycle_dry_tph: float = Field(6.0, ge=0, le=60)
     recycle_lot_id: str = "DUST-REC"
     recycle_mode: Literal["fixed", "closed_loop"] = "fixed"
     purge_frac: float = Field(0.0, ge=0, le=1)
-    oxygen_stream_Nm3h: float = Field(14200.0, ge=0, le=80000)
+    oxygen_stream_Nm3h: float = Field(14100.0, ge=0, le=80000)
     oxygen_purity_mol_frac: float = Field(0.95, ge=0.5, le=1.0)
-    air_stream_Nm3h: float = Field(17500.0, ge=0, le=100000)
+    air_stream_Nm3h: float = Field(18000.0, ge=0, le=100000)
     distribution_air_Nm3h: float = Field(1500.0, ge=0, le=20000)
-    leakage_air_Nm3h: float = Field(3000.0, ge=0, le=40000)
+    leakage_air_Nm3h: float = Field(4500.0, ge=0, le=40000)
     shaft_fuel_kgph: float = Field(0.0, ge=0, le=3000)
     settler_burner_fuel_kgph: float = Field(60.0, ge=0, le=5000)
     settler_burner_lambda: float = Field(1.05, ge=0.8, le=2.0)
@@ -59,10 +59,10 @@ class SteadyReq(BaseModel):
 
 class InverseReq(BaseModel):
     base: SteadyReq = Field(default_factory=SteadyReq)
-    targets: Dict[str, float] = Field(default_factory=lambda: {"matte_grade_Cu_wt": 62.0, "T_matte_C": 1235.0,
-                                                              "slag_Fe_SiO2_elemental": 1.20})
+    targets: Dict[str, float] = Field(default_factory=lambda: {"matte_grade_Cu_wt": 62.0, "T_matte_C": 1255.0,
+                                                              "slag_Fe_SiO2_elemental": 1.40})
     free_vars: Optional[List[str]] = None
-    enrichment_pref_pct: float = Field(55.0, ge=21, le=100)
+    enrichment_pref_pct: float = Field(53.5, ge=21, le=100)
     n_starts: int = Field(3, ge=1, le=6)
 
 

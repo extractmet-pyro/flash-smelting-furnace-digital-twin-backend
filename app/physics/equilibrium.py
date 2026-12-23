@@ -29,9 +29,10 @@ LIQ = "liq"
 class EqParams:
     alpha_FeO_SiO2_J: float = -41840.0   # regular-solution term (Lumsden-type, demo)
     beta_matte_J: float = -8000.0        # Cu2S-FeS regular-solution parameter (demo)
-    gamma_CuO05: float = 2.5             # Henrian coefficient of CuO0.5 in slag (demo, literature order)
+    gamma_CuO05: float = 2.5             # Henrian coefficient of CuO0.5; measured 1.4-3.1 (Henao et al., Molten Slags 2012)
     gamma_Fe3O4: float = 1.5             # magnetite activity coefficient (demo)
-    sulfidic_cu_wt_at_low_grade: float = 0.50  # demo correlation
+    sulfidic_cu_wt_at_62pct: float = 0.59       # sulfidic Cu at 62 % matte (see sulfidic_cu_wt)
+    sulfidic_cu_grade_exponent: float = 1.5
     so3_eq_fraction: float = 0.10        # uptake SO3 kinetic approach to equilibrium (demo)
 
     def to_dict(self):
@@ -87,7 +88,18 @@ def oxidic_cu2o_kmol(n_slag: dict, matte_act: dict, t_k: float, p: EqParams):
 
 
 def sulfidic_cu_wt(grade_wt: float, p: EqParams):
-    return max(p.sulfidic_cu_wt_at_low_grade * (1.0 - 0.8 * grade_wt / 79.85), 0.0)
+    """Sulfidically dissolved Cu (wt%), rising with matte grade:
+        Cu_sulf = c62 * (grade / 62)^n ,  c62 = 0.59 wt%, n = 1.5.
+    Calibration: total dissolved Cu ~0.6 wt% at 62 % matte, i.e. dissolved-
+    dominant losses (Liao, Liao & Zhao TMS 2022; FactSage D(Cu) = 63 at 62 %
+    matte, Bacedoni et al. Metals 10 (2020) 1229). Trend: dissolved Cu rises
+    with matte grade as in silica-saturated slags (Hidayat/Jak group) - chosen
+    because FSF tapped slags have a(SiO2) 0.6-0.7, much nearer silica than
+    spinel saturation (Taskinen & Jokilaakso 2021) - and as reported at Tamano
+    (higher grade, higher Cu loss). The spinel-saturated minimum near 60-70 %
+    matte (Hidayat et al. 2018) is NOT represented. Replace with a quasichemical
+    database lookup for engineering use."""
+    return max(p.sulfidic_cu_wt_at_62pct * (max(grade_wt, 0.0) / 62.0) ** p.sulfidic_cu_grade_exponent, 0.0)
 
 
 def magnetite_equilibrium_kmol(n_slag: dict, matte_act: dict, p_so2_atm: float, t_k: float, p: EqParams):

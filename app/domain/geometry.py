@@ -36,6 +36,11 @@ class Region:
     h_out_W_m2K: float = 10.0  # shell-side convection
     emissivity: float = 0.85
     water_flow_kg_s: float = 0.0  # cooling water for this region's elements
+    # Gas-side accretion on cooled elements: if set, a dust/slag accretion grows on
+    # the cooled part until its hot face reaches this temperature (degC). Published
+    # reaction-shaft wall hot face ~1200 degC, accretion at its melting-solidifying
+    # temperature 1100-1200 degC (Taskinen & Jokilaakso 2021).
+    accretion_hot_face_C: float | None = None
 
 
 @dataclass
@@ -131,7 +136,8 @@ def default_regions() -> Dict[str, Region]:
     return {
         "shaft_wall": Region("shaft_wall", "gas_shaft",
                              [_L("magnesia-chrome brick", 0.30), _L("steel shell", 0.03)],
-                             cooled_fraction=0.80, h_out_W_m2K=10.0, water_flow_kg_s=60.0),
+                             cooled_fraction=0.80, h_out_W_m2K=10.0, water_flow_kg_s=60.0,
+                             accretion_hot_face_C=1150.0),
         "shaft_roof": Region("shaft_roof", "gas_shaft",
                              [_L("chrome-magnesite brick", 0.30), _L("insulating castable", 0.10),
                               _L("steel shell", 0.02)], cooled_fraction=0.0),
@@ -153,7 +159,7 @@ def default_regions() -> Dict[str, Region]:
                          cooled_fraction=0.0, h_out_W_m2K=30.0),  # fan-cooled bottom
         "uptake_wall": Region("uptake_wall", "gas_uptake",
                               [_L("magnesia-chrome brick", 0.30), _L("steel shell", 0.03)],
-                              cooled_fraction=0.50, water_flow_kg_s=35.0),
+                              cooled_fraction=0.50, water_flow_kg_s=35.0, accretion_hot_face_C=1100.0),
     }
 
 
