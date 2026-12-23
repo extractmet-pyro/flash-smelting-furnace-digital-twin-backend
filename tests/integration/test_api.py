@@ -108,3 +108,11 @@ def test_ml_train_job_and_predict(client, h_eng):
 def test_audit_trail(client, h_eng):
     rows = client.get("/api/v1/audit", headers=h_eng).json()
     assert any(r["action"] == "login" for r in rows)
+
+
+def test_literature_register_endpoint(client):
+    r = client.get("/api/v1/calibration/literature")
+    assert r.status_code == 200
+    d = r.json()
+    assert d["release"] == "1.1.0" and len(d["rows"]) >= 20
+    assert any(x["status"] == "site" for x in d["rows"])

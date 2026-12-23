@@ -1,6 +1,6 @@
 ---
 title: "Copper Flash Smelting Furnace Digital Twin — Model Theory, Assumptions and Validation"
-subtitle: "Release fsf-twin-1.0.0 · synthetic demonstration data · Industry-X (anonymised)"
+subtitle: "Release fsf-twin-1.1.0 · synthetic demonstration data · Industry-X (anonymised)"
 ---
 
 # 1. Scope and boundaries
@@ -77,25 +77,25 @@ Two pathways ("detailed" and "net") share the same thermochemical reference and 
 Particle population: Rosin–Rammler fit of D10/D50/D90 into 10 size bins; plug-flow gas along the shaft axis in 240 cells; burner dispersion as a mixing length; particle velocity = gas velocity + terminal velocity (Stokes with Schiller–Naumann) + decaying jet velocity.
 
 * Heating: convection (Nu = 2) and wall radiation, semi-implicit exponential update coupled implicitly with the cell gas energy (stable for fines).
-* Labile S released between 800 and 1100 K, burnt in the gas with priority over heterogeneous oxidation.
+* Labile S released at a first-order rate dX/dt = (A/d²)·exp(−Eₐ,dec/RT_p)·(1 − X) with Eₐ,dec = 208 kJ/mol and A = 6.52×10⁸ cm²/min (Chaubal & Sohn 1986, sulfur-vaporisation regime above 873 K); the S₂ burns in the gas with priority over heterogeneous oxidation, so no free S₂ reaches the settler (Taskinen & Jokilaakso 2021).
 * Oxidation rate per particle: r = A_p·C_O₂ /(1/k_m + 1/k_s), k_m = Sh·D_O₂/d (Sh = 2), k_s = k₀ exp(−Eₐ/RT_p); stage 1 FeS → FeO up to ω₁, stage 2 (over-oxidation) FeO → Fe₃O₄ / Cu₂S → Cu₂O up to ω₂; a retained fraction of reaction heat raises particle temperature; melting latent heat spread over 1350–1450 K.
-* Dust: elutriation probability 1/(1 + (v_t/(c·u_uptake))⁴) × carry-over coefficient.
+* Dust: elutriation probability 1/(1 + (v_t/(c·u_uptake))⁴) × carry-over coefficient (0.125, fitted so that total dust is 5.6 % of dry feed; published 5–6 % for flash smelting).
 
-The shaft model supplies **three ratios** to the conserved balances: shaft O₂ utilisation, over-oxidised share of heterogeneous O₂ and dust fraction (and the S₂ slip). Its internal heat bookkeeping is a closure and is not used in the furnace energy balance. k₀ = 1.8×10⁵ m/s and Eₐ = 120 kJ/mol are **fitted demo values** chosen for plausible burn-out (fines over-oxidised, coarse particles under-oxidised); they are not literature constants. No CFD accuracy is claimed. Base-case closure output: shaft O₂ utilisation 99.1 %, over-oxidised share 10.3 %, dust 7.9 % of solids fed.
+The shaft model supplies **three ratios** to the conserved balances: shaft O₂ utilisation, over-oxidised share of heterogeneous O₂ and dust fraction (and the S₂ slip). Its internal heat bookkeeping is a closure and is not used in the furnace energy balance. After ignition the oxidation is O₂ film-diffusion controlled (Sohn 2014), so the surface Arrhenius pair only sets ignition: Eₐ = 120 kJ/mol lies between the 71 and 215 kJ/mol regimes of Chaubal & Sohn (1986), and k₀ = 9.0×10⁵ m/s is **fitted** so that the D₅₀ particle (32 µm) ignites at 962 K in air by the Semenov criterion — the published chalcopyrite ignition temperature is ≈ 960 K (Sohn & Chaubal 1993). Coarser particles ignite earlier (100 µm: 874 K). No CFD accuracy is claimed.
 
 # 7. Settler closures
 
-* **Oxidic Cu dissolution:** a_Cu₂O = a_Cu₂S·a_FeO /(K₉·a_FeS), x_CuO₀.₅ = √a_Cu₂O / γ_CuO₀.₅ (γ = 2.5, demo). Matte activities from a regular solution (β = −8 kJ/mol, demo); a_FeO from a Lumsden-type FeO–SiO₂ regular-solution term (α = −41.8 kJ/mol, demo).
-* **Sulfidic Cu:** 0.5·(1 − 0.8·grade/79.85) wt% (demo correlation).
-* **Mechanical Cu (entrainment):** log-normal matte droplets (d₅₀ = 500 µm, σ_g = 2.2, demo); droplets with v(d)·τ_eff < h_slag report to slag; τ_eff = 0.6·τ_slag. Slag viscosity: Arrhenius × silica factor × Einstein–Roscoe solids correction from solid magnetite above the saturation estimate. Total slag Cu = dissolved + entrained, with no overlap.
-* **Magnetite:** a_Fe₃O₄,eq from K₁₀; settler outlet n = (n_in + k_mag·τ·n_eq)/(1 + k_mag·τ) (k_mag = 2×10⁻⁴ s⁻¹, demo).
+* **Oxidic Cu dissolution:** a_Cu₂O = a_Cu₂S·a_FeO /(K₉·a_FeS), x_CuO₀.₅ = √a_Cu₂O / γ_CuO₀.₅ (γ = 2.5, inside the measured 1.4–3.1 range of Henao et al. 2012). Matte activities from a regular solution (β = −8 kJ/mol, demo); a_FeO from a Lumsden-type FeO–SiO₂ regular-solution term (α = −41.8 kJ/mol, demo).
+* **Sulfidic Cu:** 0.59·(grade/62)^1.5 wt%, calibrated so that losses are dissolved-dominant (≈ 0.6 wt% dissolved at 62 % matte; Liao et al. 2022, FactSage D(Cu) = 63 in Bacedoni et al. 2020) and rising with matte grade as in silica-saturated slags (FSF tapped slags have a(SiO₂) 0.6–0.7). The spinel-saturated minimum near 60–70 % matte (Hidayat et al. 2018) is not represented.
+* **Mechanical Cu (entrainment):** log-normal matte droplets (d₅₀ = 500 µm settler-inlet population — CFD studies assume 200–400 µm; σ_g = 2.1, tuned so entrained Cu is 0.2–0.5 wt%); droplets with v(d)·τ_eff < h_slag report to slag; τ_eff = 0.6·τ_slag. Slag viscosity: Arrhenius × silica factor × Einstein–Roscoe solids correction from solid magnetite above the saturation estimate. Total slag Cu = dissolved + entrained, with no overlap.
+* **Magnetite:** a_Fe₃O₄,eq from K₁₀; settler outlet n = (n_in + k_mag·τ·n_eq)/(1 + k_mag·τ) (k_mag = 2×10⁻⁴ s⁻¹; no published value — site calibration).
 * **Liquidus / superheat:** demo slag liquidus correlation in Fe/SiO₂, Fe₃O₄ and refractory oxides; approximate Cu₂S–FeS pseudo-binary for matte.
-* **Matte temperature:** matte droplets leave the slag at T_slag; the matte layer exchanges h_ms·A·(T_s − T_m) with the slag (h_ms = 100 W/m²K, demo) and loses heat through hearth and lower walls — T_matte is an output, not an imposed offset. T_gas = T_slag + 40 K (closure).
+* **Matte temperature:** matte droplets leave the slag at T_slag; the matte layer exchanges h_ms·A·(T_s − T_m) with the slag (h_ms = 100 W/m²K; no published value — fitted to the 20–50 K slag–matte difference reported at Chagres) and loses heat through hearth and lower walls — T_matte is an output, not an imposed offset. T_gas = T_slag + 40 K (closure).
 * **Oxygen and sulfur potentials** are reported from FeS/FeO/SO₂ and SO₂ = ½S₂ + O₂ equilibria (base case log pO₂ = −8.3, log pS₂ = −1.1 atm).
 
 # 8. Heat transfer and linings
 
-Each region (shaft wall/roof, settler roof, settler gas walls, slag line, matte walls, hearth, uptake) is split into a refractory path and a water-cooled copper-element path with **explicit area fractions** (no overlap). Refractory path: multi-layer conduction with inner film coefficient, shell losing heat by convection and radiation (shell temperature solved). Cooled path: remnant brick + copper + water film; at the slag line a **freeze lining** forms when the slag is superheated, so the cooled flux equals h_in·(T_slag − T_liquidus) and the accretion thickness follows from the series resistance. Cooling-water temperature rise is predicted per circuit. In the dynamic model every lining layer is a lumped thermal node.
+Each region (shaft wall/roof, settler roof, settler gas walls, slag line, matte walls, hearth, uptake) is split into a refractory path and a water-cooled copper-element path with **explicit area fractions** (no overlap). Refractory path: multi-layer conduction with inner film coefficient, shell losing heat by convection and radiation (shell temperature solved). Cooled path: remnant brick + copper + water film; at the slag line a **freeze lining** forms when the slag is superheated, so the cooled flux equals h_in·(T_slag − T_liquidus) and the accretion thickness follows from the series resistance. On the cooled reaction-shaft and uptake walls a gas-side accretion grows until its hot face reaches 1150 °C and 1100 °C respectively (published shaft hot face ≈ 1200 °C, accretion at 1100–1200 °C; Taskinen & Jokilaakso 2021). Gas-side film coefficients (shaft 160, settler 100, uptake 80 W/m²K) were refitted so that the 170 t/h FSF-L furnace loses ≈ 226 MJ/t through the shaft and settler, about 3 % above the 205–219 MJ/t used at Atlantic Copper (Bacedoni et al. 2020). Smaller furnaces lose more per tonne (FSF-M ≈ 266 MJ/t), because losses scale with surface area, not throughput. At the slag line — the most corroded zone — the brick in front of the coolers is assumed worn to 10 % of its thickness, so a freeze lining (≈ 40 mm in the base case at 86 K superheat) carries the protection. Cooling-water temperature rise is predicted per circuit. In the dynamic model every lining layer is a lumped thermal node.
 
 # 9. Steady-state solution method
 
@@ -111,7 +111,7 @@ States (≈45): matte species (Cu₂S, FeS); slag species (FeO, Fe₃O₄, SiO�
 
 # 11. Instruments, estimation and reconciliation
 
-Synthetic instruments add seeded noise, dead time (off-gas analyser 120 s), sampling periods, quality flags and injectable faults (bias, drift, stuck, dropout). Lab samples are taken at tap openings and released after 45 min (matte) / 60 min (slag).
+Synthetic instruments add seeded noise, dead time (off-gas analyser 120 s), sampling periods, quality flags and injectable faults (bias, drift, stuck, dropout). Lab samples are taken at every tap opening and at least hourly, and released after 1.5 h (matte and slag), following the hourly matte sampling and 1–2 h assay delay reported at Chagres (Bergh et al. 2012). The covariance is projected onto the positive semi-definite cone after each delayed correction, which these longer delays require. An **unmeasured feeder bias** event (scenario `dust_dosing_bias`: the plant receives 1.5× the dust setpoint while the feeder signal shows the setpoint) reproduces the dominant disturbance found at Chagres (dust dosing, 72 % of feed variance).
 
 **EKF** on the reduced model x = [M_matte, matte Cu, M_slag, slag Fe₃O₄, slag SiO₂, T_slag, θ_heat, θ_O₂]: the production rates and energy residual come from the first-principles steady model evaluated at the imposed temperature; θ_heat scales heat-loss coefficients and θ_O₂ the effective oxygen supply (slow random walks). Delayed measurements are processed against the stored prediction at their sample time and the correction is propagated with stored transition matrices; outliers are rejected by NIS > 12, drift is detected by CUSUM; observability rank and state sensitivity ranking are reported. **Reconciliation** adjusts flows and assays (weighted least squares, SLSQP) to close Cu, Fe, S and SiO₂ balances with a χ² global test and per-measurement gross-error flags; raw values are kept. **Calibration** is bounded and regularised toward priors, for a user-selected subset of parameters, with identifiability from the scaled Jacobian.
 
@@ -123,32 +123,33 @@ SYNTHETIC hourly dataset (1 200 h, 6 campaigns) generated by the true-plant mode
 
 | Target | Physics only | Persistence | Ridge residual | HGB residual | 80 % coverage |
 |---|---|---|---|---|---|
-| Matte Cu (wt%) | 0.443 | 0.516 | **0.397** | 0.410 | 0.82 |
-| Slag Cu (wt%) | 1.516 | **0.389** | 0.531 | 0.476 | 0.70 |
-| Slag Fe₃O₄ (wt%) | 1.039 | 0.866 | 0.933 | **0.820** | 0.82 |
-| Matte T (°C) | 38.7 | **12.4** | 15.2 | 12.5 | 0.80 |
+| Matte Cu (wt%) | 0.445 | 0.516 | **0.378** | 0.417 | 0.84 |
+| Slag Cu (wt%) | 0.693 | **0.179** | 0.267 | 0.221 | 0.77 |
+| Slag Fe₃O₄ (wt%) | 1.118 | 0.864 | 1.137 | **0.806** | 0.78 |
+| Matte T (°C) | 30.4 | 12.0 | 13.7 | **11.9** | 0.77 |
 
-Reading: on an unseen campaign the hybrid models clearly beat physics-only, but simple persistence of the last released residual is as good or better for slag Cu and matte temperature. These baselines are kept visible so that ML is not over-sold. Coverage below 80 % on slag Cu shows the drift limitation of conformal intervals.
+Reading (release 1.1 dataset, regenerated on the recalibrated physics; SHA-256 28ed37c2…): on an unseen campaign the hybrid models clearly beat physics-only, but simple persistence of the last released residual is better for slag Cu and equal for matte temperature. These baselines are kept visible so that ML is not over-sold. Coverage below 80 % on slag Cu and matte temperature shows the drift limitation of conformal intervals.
 
 # 13. Advisory MPC
 
 Linear time-varying MPC on the reduced model: finite-difference linearisation (re-anchored each cycle, re-linearised every third), steady-state target selection projecting operator targets onto the attainable set within MV bounds, condensed QP with move blocking (Np = 45 × 120 s = 90 min, 8 blocks), solved by OSQP with an SLSQP fallback. Cost: tracking (production-grade soft sensor, T_matte, Fe/SiO₂), move suppression, reference terms, normalised economic term (O₂, air, fuel, flux, Cu in slag), quadratic + linear slack penalties and terminal weight. Constraints: MV bounds and rates, enrichment window (linear in O₂/air), **hard** off-gas capacity (never softened), soft limits on Fe₃O₄, SO₂ minimum and CV ranges. Each candidate is validated block-wise on the nonlinear reduced model; only the first move is published, with predictions, uncertainty, active constraints, slacks, objective breakdown and reason codes (OK, STALE_DATA, BAD_QUALITY, ESTIMATOR_UNHEALTHY, INFEASIBLE, SOLVER_FAILURE, TIMEOUT, EXTRAPOLATION, VALIDATION_FAILED, MODE_BLOCKED). Recommendations expire after 300 s and are never replayed.
 
-**Closed-loop benchmark** (4 h, blend change at 1 h, true plant with +8 % heat loss, +12 % over-oxidation and smaller droplets than the models; same estimator and instruments; `docs/benchmark_results.json`):
+**Closed-loop benchmark** (release 1.1; 4 h, blend change at 1 h, true plant with +8 % heat loss, +12 % over-oxidation and smaller droplets than the models; same estimator and instruments; assays sampled hourly and released after 1.5 h; `docs/benchmark_results.json`):
 
 | Metric (4 h) | Open loop | PI + feed-forward | Advisory MPC (applied in simulation) |
 |---|---|---|---|
-| IAE matte grade (wt%·h) | 3.87 | 2.74 | **2.19** |
-| IAE matte temperature (K·h) | 44.3 | **23.5** | 26.2 |
-| IAE slag Fe/SiO₂ (–·h) | 0.119 | **0.050** | 0.051 |
-| Oxygen used (kNm³) | 56.8 | 58.2 | **55.6** |
-| Cu to slag (t) | **2.91** | 2.94 | 3.00 |
-| Off-gas capacity violations (steps) | 0 | 6 | **0** |
-| Total variation O₂ (Nm³/h) | 0 | 3 330 | 6 904 |
-| MPC solve time p50 / p95 (s) | – | – | 0.067 / 0.401 |
+| IAE matte grade (wt%·h) | 1.76 | **0.65** | 1.42 |
+| IAE matte temperature (K·h) | 32.5 | 20.7 | **16.5** |
+| IAE slag Fe/SiO₂ (–·h) | 0.147 | **0.024** | 0.052 |
+| Oxygen used (kNm³) | **56.4** | 58.8 | 58.3 |
+| Settler fuel used (t) | 0.24 | 0.25 | **0.13** |
+| Cu to slag (t) | **2.41** | 2.43 | 2.54 |
+| Off-gas capacity violations (steps) | 0 | 65 | **0** |
+| Total variation O₂ (Nm³/h) | 0 | 3,284 | 7,966 |
+| MPC solve time p50 / p95 (s) | – | – | 0.11 / 0.53 |
 | Cycles without recommendation | – | – | 0 |
 
-MPC reduced the grade error by 43 % versus open loop and 20 % versus PI, used the least oxygen and respected the hard off-gas limit that PI violated, while matching PI on temperature and Fe/SiO₂. It moved the MVs more (higher total variation) and lost slightly more Cu to slag in this run. These are single-scenario, single-seed simulation results on synthetic data and are not a performance guarantee.
+Release 1.1 changes the picture compared with release 1.0. Both controllers now work at the higher 1255 °C temperature target and Fe/SiO₂ 1.40, with a larger base off-gas volume (infiltration air) and the longer, published 1.5 h assay delay. MPC gave the best temperature control (20 % lower error than PI), used half the settler fuel and kept the plant inside the hard off-gas limit, which PI exceeded for 65 steps (the limit is planned at 95 % of capacity to absorb model–plant mismatch). PI tracked matte grade and Fe/SiO₂ more tightly; MPC moved the MVs more and lost slightly more Cu to slag. Raising the MPC grade weight did not help (tested). A likely cause, not yet isolated, is the slower estimator correction with the 1.5 h assay delay; grade tracking is the first item for site tuning. Single scenario, single seed, synthetic data — not a performance guarantee.
 
 # 14. Assumption register
 
@@ -168,7 +169,7 @@ MPC reduced the grade error by 43 % versus open loop and 20 % versus PI, used th
 | A12 | Inner film coefficients and refractory conductivities | demo | heat losses | cooling-water calorimetry |
 | A13 | Minor-element partition, no hold-up in dynamics | demo | impurity balance | site partition data |
 | A14 | Rectangular hearth, contact areas fixed at design levels (dynamics) | simplification | heat-loss trend with level | geometry from drawings |
-| A15 | Draft treated as measured disturbance; leakage air enters at uptake | simplification | off-gas O₂ | draft/leakage measurement |
+| A15 | Draft treated as measured disturbance; leakage air (4 500 Nm³/h) enters at uptake | simplification | off-gas O₂ and SO₂ | draft/leakage measurement |
 | A16 | Argon lumped with N₂ | simplification | negligible | — |
 | A17 | Demo geometries FSF-S/M/L illustrative, not OEM | demo | all absolute values | site drawings |
 
@@ -177,8 +178,8 @@ MPC reduced the grade error by 43 % versus open loop and 20 % versus PI, used th
 | Check | Result |
 |---|---|
 | A·N = 0 for all 20 reactions | max element residual 0 (exact), mass residual < 10⁻⁹ kg/kmol |
-| Base case element balance | max 2.2×10⁻¹⁴ %; mass 0.0 %; stoichiometric consistency 2.8×10⁻¹⁷ kmol/s |
-| Base case energy residual | furnace 2.8×10⁻⁷ %, uptake 9.7×10⁻⁶ % of gross |
+| Base case element balance | max 2.1×10⁻¹⁴ %; mass 1.5×10⁻¹⁴ %; stoichiometric consistency 2.8×10⁻¹⁷ kmol/s |
+| Base case energy residual | furnace 1.8×10⁻⁸ %, uptake 3.7×10⁻⁶ % of gross |
 | Trend tests | more O₂ → higher grade, higher T, higher dissolved Cu; more flux → lower Fe/SiO₂; higher heat loss → colder; finer feed → more dust; more viscous slag / shorter residence → more entrainment; thicker lining → less loss; higher superheat → more slag-line cooling load and thinner accretion |
 | Inverse | targets 63 wt% / 1240 °C / 1.22 met within 0.5 wt%; rank ≥ 3; conflicting targets flagged |
 | Capacity presets | FSF-S, FSF-M, FSF-L balances accepted |
@@ -188,7 +189,7 @@ MPC reduced the grade error by 43 % versus open loop and 20 % versus PI, used th
 | MPC | bounds and rates respected; hard limit infeasibility → no recommendation; stale data, unhealthy estimator, extrapolation and timeout reason codes |
 | Security | auth on write endpoints, roles enforced, CORS allowlist, size limit, production secret guard, no plant write path |
 
-**Base case (FSF-M, 100 t/h dry CONC-A, synthetic):** matte 45.9 t/h at 61.6 wt% Cu; slag 49.9 t/h with 1.02 wt% Cu (0.21 dissolved + 0.81 entrained), Fe/SiO₂ 1.19, Fe₃O₄ 8.2 wt% (saturation estimate 13.1 %); T_matte 1236 °C, T_slag 1258 °C, superheat 74 K; off-gas 33 400 Nm³/h wet with 41.6 vol% SO₂ dry and 0.7 % O₂; O₂ coefficient 175 Nm³/t at 54 % enrichment; dust 9.4 t/h (7.9 % of solids); direct Cu recovery 94.1 %; furnace heat loss 7.5 MW, uptake 2.7 MW, WHB recoverable 14.0 MW. These numbers demonstrate internal consistency on synthetic data only — **they are not a plant validation**.
+**Base case (FSF-M, 100 t/h dry CONC-A, synthetic, release 1.1):** matte 46.7 t/h at 62.4 wt% Cu; slag 50.2 t/h with 0.91 wt% Cu (0.62 dissolved + 0.29 entrained), Fe/SiO₂ 1.40, SiO₂ 30.8 wt%, Fe₃O₄ 8.3 wt% (saturation estimate 15.5 %, unverified); T_matte 1256 °C, T_slag 1279 °C, superheat 86 K; off-gas 35 200 Nm³/h wet with 38.8 vol% SO₂ dry and 2.0 % O₂ (4 500 Nm³/h infiltration); O₂ coefficient 175 Nm³/t at 53.5 % enrichment, furnace O₂ utilisation 99.5 %; dust 6.5 t/h (5.6 % of feed); direct Cu recovery 97.1 %; furnace heat loss 7.4 MW (266 MJ/t), uptake 1.7 MW, WHB recoverable 14.0 MW; shaft O₂ utilisation 99.1 %, over-oxidised share 10.1 %, D₅₀ ignition 962 K. Section 17 compares these values with published plant data. These numbers demonstrate internal consistency on synthetic data only — **they are not a plant validation**.
 
 # 16. Site deployment validation plan
 
@@ -197,3 +198,23 @@ MPC reduced the grade error by 43 % versus open loop and 20 % versus PI, used th
 3. Calibrate A3, A4, A8, A9, A12 (identifiable subset only) on half of the windows; validate on the other half and on a held-out campaign.
 4. Shadow mode: estimator and MPC run on live (read-only) data; compare recommendations with operator moves; review alarms.
 5. Acceptance: grade and temperature prediction errors within agreed bands, balance closure, operator acceptance; then advisory use with management of change.
+
+# 17. Literature calibration (release 1.1)
+
+Release 1.1 checks 23 constants and base-case outputs against published data: 10 are set or fitted to a published anchor, 10 fall inside published plant ranges and 3 (k_mag, h_ms, residence times) have no public data and need site calibration. The full register with sources is in the document *Literature Calibration Register* and live in the GUI (System → Literature calibration, API `GET /api/v1/calibration/literature`).
+
+| Item | Release 1.0 | Release 1.1 | Published | Source |
+|---|---|---|---|---|
+| D₅₀ ignition (air) | 1082 K | 962 K | ≈ 960 K chalcopyrite | Sohn & Chaubal 1993 |
+| Labile-S release | linear 800–1100 K | 208 kJ/mol first order | 208 kJ/mol above 873 K | Chaubal & Sohn 1986 |
+| Dust | 7.9 % of feed | 5.6 % | 5–6 % | Chen et al. 2020; Taskinen & Jokilaakso 2021 |
+| Slag Cu dissolved / entrained | 0.21 / 0.81 wt% | 0.62 / 0.29 wt% | dissolved-dominant; ~0.5–0.8 / 0.2–0.5 | Liao et al. 2022; Bacedoni et al. 2020 |
+| Slag SiO₂ | 35.0 wt% | 30.8 wt% | 27–32 | Parada et al. 2004; Bacedoni et al. 2020 |
+| Slag Fe/SiO₂ | 1.19 | 1.40 | 1.0–1.43 | Bergh et al. 2012 |
+| T_matte; slag − matte | 1236 °C; 22 K | 1256 °C; 23 K | 1230–1280 (target 1255); 20–50 K | Bergh et al. 2012 |
+| Offgas SO₂ dry | 41.6 % | 38.8 % | 30–40 % | Kennecott, via Bacedoni et al. 2020 |
+| Enrichment | 54.1 % | 53.5 % | 50.1–53.8 % | Bacedoni et al. 2020 |
+| Furnace heat loss, FSF-L 170 t/h | 309 MJ/t (incl. uptake) | 226 MJ/t (furnace; ≈ 3 % above band) | 205–219 MJ/t | Bacedoni et al. 2020 |
+| Lab assay delay | 0.75–1 h | 1.5 h, hourly sampling | 1–2 h, hourly | Bergh et al. 2012 |
+
+Caveats: the anchors are mostly single plants (Chagres, Huelva); Huelva's heat loss is an operator balance parameter, not a metered value, and it is not stated whether it includes the uptake; the Chaubal & Sohn rate form was recovered from a secondary extract and must be checked against the 1986 paper before engineering use.

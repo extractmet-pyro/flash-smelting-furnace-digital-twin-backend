@@ -36,3 +36,5 @@ Requirement source: *Flash Smelting Furnace Master Prompt* (user specification) 
 | 28 | Historian / OPC UA read-only adapters | interfaces + mocks | `test_opcua_adapter_refuses_writes` | Interface |
 | 29 | Licensed thermodynamic database connector | `LicensedThermoConnector` stub | — | Interface |
 | 30 | Pitch and documentation | PPTX pitch deck, DOCX product documentation, guides, reports | delivered files | Met |
+| 31 | Literature calibration (release 1.1): constants and base case checked against published plant/lab/model data, with a live register | `physics/literature.py`, `/calibration/literature`, view *Literature calibration* | `tests/unit/test_literature.py`, `test_literature_register_endpoint` | Met (3 parameters need site data) |
+| 32 | Plant-cycle realism: hourly sampling, 1–2 h assay delay, unmeasured feeder-bias disturbance | `adapters/synthetic.py`, `services/tags.py`, `sessions.py` (`feeder_bias`) | `test_plant_cycle_settings`, `test_unmeasured_feeder_bias_scenario` | Met |

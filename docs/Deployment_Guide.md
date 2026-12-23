@@ -1,6 +1,6 @@
 ---
 title: "Copper Flash Smelting Furnace Digital Twin — Deployment Guide"
-subtitle: "Two GitHub repositories (FastAPI backend, Vite/Three.js frontend) on Render · release 1.0.0"
+subtitle: "Two GitHub repositories (FastAPI backend, Vite/Three.js frontend) on Render · release 1.1.0"
 ---
 
 # 1. What you are deploying
@@ -8,7 +8,7 @@ subtitle: "Two GitHub repositories (FastAPI backend, Vite/Three.js frontend) on 
 | Component | Repository | Technology | Render service type |
 |---|---|---|---|
 | Backend API, physics engine, estimator, ML, advisory MPC | `flash-smelting-furnace-digital-twin-backend` | Python 3.12, FastAPI, NumPy/SciPy, scikit-learn, OSQP, SQLAlchemy/Alembic | Web Service (Python) |
-| Operator desk (17 views) | `flash-smelting-furnace-digital-twin-frontend` | HTML/CSS/JavaScript (ES modules), Three.js 0.170, ECharts 5.5, Vite 5 | Static Site |
+| Operator desk (18 views) | `flash-smelting-furnace-digital-twin-frontend` | HTML/CSS/JavaScript (ES modules), Three.js 0.170, ECharts 5.5, Vite 5 | Static Site |
 
 The frontend is a static bundle that calls the backend over HTTPS. All state (simulation sessions, runs, recommendations, audit trail) lives in the backend.
 
@@ -64,9 +64,9 @@ flash-smelting-furnace-digital-twin-frontend/
   index.html  public/config.js  public/favicon.svg
   src/main.js  src/styles.css
   src/lib/      api.js (client, auth), store.js, charts.js (ECharts), format.js
-  src/views/    17 views (overview, flowsheet, furnace3d, schematic, dynamic, alarms,
+  src/views/    18 views (overview, flowsheet, furnace3d, schematic, dynamic, alarms,
                 steady, materials, shaft, settler, heat, thermo, estimation, ml, mpc,
-                scenarios, admin)
+                scenarios, calibration, admin)
   tests/unit/   Vitest   tests/e2e/e2e_screens.py (Playwright)
   package.json package-lock.json vite.config.js render.yaml .env.example .nvmrc
   docs/         guides, screenshots
@@ -123,14 +123,14 @@ Create two **empty** repositories on GitHub (no README, no licence), then from e
 cd flash-smelting-furnace-digital-twin-backend
 git init -b main
 git add .
-git commit -m "FSF digital twin backend 1.0.0"
+git commit -m "FSF digital twin backend 1.1.0"
 git remote add origin https://github.com/<your-org>/flash-smelting-furnace-digital-twin-backend.git
 git push -u origin main
 
 cd ../flash-smelting-furnace-digital-twin-frontend
 git init -b main
 git add .
-git commit -m "FSF digital twin frontend 1.0.0"
+git commit -m "FSF digital twin frontend 1.1.0"
 git remote add origin https://github.com/<your-org>/flash-smelting-furnace-digital-twin-frontend.git
 git push -u origin main
 ```
@@ -203,7 +203,7 @@ curl -s -X POST $BASE/api/v1/simulations -H 'Content-Type: application/json' -d 
 #   -d '{"username":"alice","password":"<pw>"}' | python -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
 ```
 
-Expected for the default case: matte grade ≈ 61.56 wt% Cu and `accepted`.
+Expected for the default case (release 1.1): matte grade ≈ 62.38 wt% Cu and `accepted`.
 
 # 7. Deploy the frontend on Render
 
@@ -219,7 +219,7 @@ Expected for the default case: matte grade ≈ 61.56 wt% Cu and `accepted`.
 
 # 8. First use after deployment
 
-1. Open the frontend; the banner shows `API ✓ fsf-twin-1.0.0` when the backend is reachable.
+1. Open the frontend; the banner shows `API ✓ fsf-twin-1.1.0` when the backend is reachable.
 2. No login in the default password-free mode (top right shows **Open access · admin**). In `AUTH_MODE=login`, log in as an operator or engineer.
 3. Use the status bar: **Step** / **Run** starts a simulation session (simulated plant with deliberate model mismatch, synthetic instruments, delayed lab assays, EKF, advisory MPC and alarms).
 4. Explore: *Plant flowsheet* and *3D furnace* (capacity presets FSF-S/M/L, editable dimensions → re-solve), *Steady state & inverse*, *Reaction shaft*, *Settler*, *Heat transfer*, *Thermochemistry*, *State estimation*, *ML soft sensors*, *Advisory MPC* (accept/reject into the simulation; stored benchmark), *Scenarios*.

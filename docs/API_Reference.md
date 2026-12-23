@@ -10,6 +10,7 @@ Base path `/api/v1`. JSON request/response; errors use the envelope `{"error": {
 | GET | `/api/v1/health` | public / viewer | Health |
 | GET | `/api/v1/meta` | public / viewer | Meta |
 | POST | `/api/v1/auth/login` | public / viewer | Auth Login |
+| GET | `/api/v1/calibration/literature` | public / viewer | Literature calibration register (published ranges, provenance, release 1.0 vs current, status, sources) |
 | GET | `/api/v1/auth/config` | public | Auth mode (`open` or `login`) and the open-access role |
 | GET | `/api/v1/auth/me` | public / viewer | Auth Me |
 | POST | `/api/v1/auth/stream-token` | viewer | Stream Token |

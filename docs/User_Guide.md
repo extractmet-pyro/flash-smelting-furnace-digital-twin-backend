@@ -1,6 +1,6 @@
 ---
 title: "Copper Flash Smelting Furnace Digital Twin — User Guide"
-subtitle: "Operator desk, simulator and advisory control · release 1.0.0 · Extractmet Private Limited"
+subtitle: "Operator desk, simulator and advisory control · release 1.1.0 · Extractmet Private Limited"
 ---
 
 > **Demonstration data.** All plant data in this release are synthetic. The simulated "true plant" deliberately differs from the model (heat loss ×1.08, over-oxidation ×1.12, droplet d50 470 µm instead of 500 µm) so that estimation and control are tested against model mismatch. The plant is anonymised as Industry-X. Closure constants are demonstration values that require site calibration.
@@ -28,7 +28,7 @@ In login mode, demo accounts (`viewer/viewer-demo`, `operator/operator-demo`, `e
 
 ## 1.2 Layout of the desk
 
-* **Left navigation** — 17 views grouped into Operate, Process engineering, Supervisory / AI and System.
+* **Left navigation** — 18 views grouped into Operate, Process engineering, Supervisory / AI and System.
 * **Banner** — product name, data-mode badge, advisory badge, backend health, signed-in user.
 * **Status bar** (bottom) — simulator controls: **Step**, **Step ×10**, **Run**, **Pause**, **Reset** and speed (steps/s), with alarm count and MPC status. Simulated time and sequence number appear in the banner. Every view reads the same simulation session, so trends started on one screen continue on another.
 * **Live updates** arrive by Server-Sent Events; the desk falls back to polling if a proxy blocks them.
@@ -75,7 +75,7 @@ A 2D section drawn to scale with every region labelled (shaft, settler roof, sid
 
 ![Dynamic simulation and process trajectories](screenshots/05_dynamic.png)
 
-Operator inputs (concentrate feed, O₂, air, flux, recycle dust, settler fuel) can be changed while the simulator runs. Trends show the "true plant", the estimator and lab assays for matte grade, temperatures, slag chemistry, bath levels, offgas and the interval element and energy balance residuals. Tap events are marked. Every step closes the element balance (≈10⁻¹¹ %) and the energy balance (≈10⁻⁷ %).
+Operator inputs (concentrate feed, O₂, air, flux, recycle dust, settler fuel) can be changed while the simulator runs. Trends show the "true plant", the estimator and lab assays (sampled at least hourly, released 1.5 h after sampling, as at Chagres) for matte grade, temperatures, slag chemistry, bath levels, offgas and the interval element and energy balance residuals. Tap events are marked. Every step closes the element balance (≈10⁻¹¹ %) and the energy balance (≈10⁻⁷ %).
 
 ## 3.2 Alarms
 
@@ -89,17 +89,17 @@ Advisory alarms by priority (urgent, high, medium, low) with hysteresis, acknowl
 
 **Forward** mode solves the furnace for given inputs. **Inverse** mode takes targets (matte grade, matte temperature, slag Fe/SiO₂, optionally offgas O₂) and finds O₂, air, flux and fuel, reporting degrees of freedom, active bounds and any target conflict. Results: every input and output stream with composition (wt%) and weight (t/h), element distribution between matte, slag, dust and gas, the energy balance by boundary, and the balance residuals recomputed independently from the final streams.
 
-Base case, FSF-M, 100 t/h dry CONC-A (synthetic):
+Base case, FSF-M, 100 t/h dry CONC-A (synthetic; release 1.1, recalibrated against published plant data — see 4.5):
 
 | Output | Value |
 |---|---|
-| Matte | 45.87 t/h at 61.56 wt% Cu, 1236 °C |
-| Slag | 49.89 t/h, 1.02 wt% Cu (0.21 dissolved + 0.81 entrained), Fe/SiO₂ 1.19, Fe₃O₄ 8.2 wt%, 1258 °C |
-| Offgas | 33,378 Nm³/h wet, 41.6 % SO₂ dry, 0.70 % O₂, 1200 °C at uptake exit |
-| Dust | 9.43 t/h (7.9 % of feed) |
-| Oxygen | 174.7 Nm³/t, enrichment 54.1 %, utilisation 98.7 % |
-| Heat | furnace losses 7.54 MW, uptake 2.72 MW, recoverable at WHB 14.0 MW |
-| Balances | element ≤ 2×10⁻¹⁴ %, energy 3×10⁻⁷ % (furnace), 1×10⁻⁵ % (uptake) |
+| Matte | 46.69 t/h at 62.38 wt% Cu, 1256 °C |
+| Slag | 50.22 t/h, 0.91 wt% Cu (0.62 dissolved + 0.29 entrained), Fe/SiO₂ 1.40, SiO₂ 30.8 wt%, Fe₃O₄ 8.3 wt%, 1279 °C |
+| Offgas | 35,229 Nm³/h wet, 38.8 % SO₂ dry, 2.0 % O₂, 1199 °C at uptake exit (with 4,500 Nm³/h infiltration air) |
+| Dust | 6.51 t/h (5.6 % of feed) |
+| Oxygen | 174.8 Nm³/t, enrichment 53.5 %, utilisation 99.5 % in the furnace (96.2 % including uptake leakage) |
+| Heat | furnace losses 7.38 MW (266 MJ/t), uptake 1.67 MW, recoverable at WHB 14.0 MW; slag-line freeze lining ≈ 40 mm |
+| Balances | element ≤ 2×10⁻¹⁴ %, energy 2×10⁻⁸ % (furnace), 4×10⁻⁶ % (uptake) |
 
 ## 3.4 Materials
 
@@ -149,12 +149,12 @@ Held-out RMSE on the synthetic campaign:
 
 | Target | Physics | Persistence | Ridge | Hybrid | Coverage (80 %) |
 |---|---|---|---|---|---|
-| Matte Cu, wt% | 0.443 | 0.516 | 0.397 | 0.410 | 0.82 |
-| Slag Cu, wt% | 1.516 | 0.389 | 0.531 | 0.476 | 0.70 |
-| Slag Fe₃O₄, wt% | 1.039 | 0.866 | 0.933 | 0.820 | 0.82 |
-| Matte T, °C | 38.7 | 12.4 | 15.2 | 12.5 | 0.80 |
+| Matte Cu, wt% | 0.445 | 0.516 | 0.378 | 0.417 | 0.84 |
+| Slag Cu, wt% | 0.693 | 0.179 | 0.267 | 0.221 | 0.77 |
+| Slag Fe₃O₄, wt% | 1.118 | 0.864 | 1.137 | 0.806 | 0.78 |
+| Matte T, °C | 30.4 | 12.0 | 13.7 | 11.9 | 0.77 |
 
-Persistence is as good as the hybrid model for slag Cu and matte temperature on this data set, and slag Cu interval coverage is below target. Both are shown rather than hidden.
+Persistence beats the hybrid model for slag Cu and ties it for matte temperature on this data set, and interval coverage is below the 80 % target for slag Cu, Fe₃O₄ and matte temperature. Both are shown rather than hidden.
 
 ## 4.3 MPC
 
@@ -162,28 +162,35 @@ Persistence is as good as the hybrid model for slag Cu and matte temperature on 
 
 The recommendation panel lists the suggested O₂, air, flux and fuel moves with their limits, the predicted trajectories of matte grade, temperature, Fe/SiO₂ and offgas over the 90-minute horizon, the active constraints and reason codes. A recommendation expires after 300 s. Before publication it is checked on the nonlinear model; if that check fails, no recommendation is shown and the reason is given. **Accept** applies the moves to the simulated plant; **Reject** records the decision with an optional note. Both are audited.
 
-Benchmark (4 h blend change, mismatched plant, same estimator and instruments):
+Benchmark (release 1.1; 4 h blend change, mismatched plant, same estimator and instruments, 1.5 h assay delay):
 
 | Metric | Open loop | PI + feed-forward | Advisory MPC |
 |---|---|---|---|
-| IAE matte grade, wt%·h | 3.87 | 2.74 | 2.19 |
-| IAE matte T, K·h | 44.3 | 23.5 | 26.2 |
-| Oxygen used, kNm³ | 56.8 | 58.2 | 55.6 |
-| Cu to slag, t | 2.91 | 2.94 | 3.00 |
-| Offgas limit violations | 0 | 6 | 0 |
-| MPC solve time p50 / p95, s | — | — | 0.07 / 0.40 |
+| IAE matte grade, wt%·h | 1.76 | 0.65 | 1.42 |
+| IAE matte T, K·h | 32.5 | 20.7 | 16.5 |
+| Oxygen used, kNm³ | 56.4 | 58.8 | 58.3 |
+| Settler fuel used, t | 0.24 | 0.25 | 0.13 |
+| Cu to slag, t | 2.41 | 2.43 | 2.54 |
+| Offgas limit violations | 0 | 65 | 0 |
+| MPC solve time p50 / p95, s | — | — | 0.11 / 0.53 |
 
-One scenario and one seed, simulation only; not a performance guarantee.
+MPC controls temperature best, uses half the settler fuel and never exceeds the off-gas limit; PI tracks matte grade more tightly in this scenario. One scenario and one seed, simulation only; not a performance guarantee.
 
 ## 4.4 Scenarios
 
 ![Scenario library, tornado and Pareto](screenshots/16_scenarios.png)
 
-Ten scripted upsets: baseline, blend change, feed ramp, oxygen-purity drop, recycle surge, heat-loss increase, SO₂ analyser bias, matte assay bias, tap-hole block, overblow. **Start session** replaces the current simulation with that scenario. The tornado chart (12 converged steady solves) ranks the effect of ±5 % input changes on a chosen output; the oxygen-supply trade-off (7 solves) shows grade against slag Cu, Cu recovery and matte temperature.
+Eleven scripted upsets: baseline, blend change, feed ramp, oxygen-purity drop, recycle surge, heat-loss increase, SO₂ analyser bias, matte assay bias, tap-hole block, unmeasured dust-feeder over-delivery (+50 %, the dominant disturbance found at Chagres), overblow. **Start session** replaces the current simulation with that scenario. The tornado chart (12 converged steady solves) ranks the effect of ±5 % input changes on a chosen output; the oxygen-supply trade-off (7 solves) shows grade against slag Cu, Cu recovery and matte temperature.
 
-## 4.5 System & help
+## 4.5 Literature calibration
 
-![System, data dictionary and help](screenshots/17_admin.png)
+![Literature calibration register](screenshots/17_calibration.png)
+
+Release 1.1 checks every key constant and base-case output against published plant (P), laboratory (L) or model (M) data. For each entry the register shows the release 1.0 value, the value now used (read live from the model), the published range with provenance, a status — *literature* (set or fitted to a published anchor), *in range* (inside the published plant range) or *site* (no public data: fit to the customer's plant) — and numbered sources. The same table is available as `GET /api/v1/calibration/literature` and in the document *Literature Calibration Register*.
+
+## 4.6 System & help
+
+![System, data dictionary and help](screenshots/18_admin.png)
 
 Service status (API base, model version, uptime, sessions, data mode, plant write path: none), internal units, roles and what each may do, the key equations, the tag dictionary (unit, noise, dead time, sample period for every tag) and the limitations to read before use. The audit log is available through the API (admin).
 
